@@ -1,0 +1,72 @@
+// This is your Prisma schema file,
+// learn more about it in the docs: https://pris.ly/d/prisma-schema
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+}
+
+model Project {
+  id        String     @id @default(cuid())
+  name      String
+  description String?
+  color     String     @default("blue")
+  createdAt DateTime   @default(now())
+  updatedAt DateTime   @updatedAt
+  
+  tasks     Task[]
+  recurringTasks RecurringTask[]
+
+  @@map("projects")
+}
+
+model Task {
+  id        String     @id @default(cuid())
+  title     String
+  description String?
+  completed Boolean    @default(false)
+  dueDate   DateTime?
+  priority  String     @default("medium") // low, medium, high
+  createdAt DateTime   @default(now())
+  updatedAt DateTime   @updatedAt
+  
+  projectId String
+  project   Project    @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  
+  // Track task instances for recurring tasks
+  recurringTaskId String?
+  recurringTask   RecurringTask? @relation(fields: [recurringTaskId], references: [id], onDelete: SetNull)
+  
+  completedAt DateTime?
+
+  @@map("tasks")
+}
+
+model RecurringTask {
+  id        String     @id @default(cuid())
+  title     String
+  description String?
+  priority  String     @default("medium") // low, medium, high
+  
+  // Recurrence pattern
+  frequency String     // daily, weekly, biweekly, monthly
+  weekDays  String?    // JSON array of day numbers for weekly recurrence (0-6)
+  dayOfMonth Int?      // For monthly recurrence
+  
+  createdAt DateTime   @default(now())
+  updatedAt DateTime   @updatedAt
+  
+  projectId String
+  project   Project    @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  
+  tasks     Task[]
+  
+  isActive  Boolean    @default(true)
+  nextDueDate DateTime?
+  lastGeneratedDate DateTime?
+
+  @@map("recurring_tasks")
+}
